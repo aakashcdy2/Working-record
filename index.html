@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Construction Work Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --border-color: #333;
+            --primary-color: #4CAF50;
+            --secondary-color: #2d2d2d;
+            --highlight-color: #388E3C;
+            --input-bg: #2d2d2d;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+        
+        h1, h2 {
+            color: var(--highlight-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        
+        .section {
+            background-color: var(--card-bg);
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            text-align: center;
+        }
+        
+        th {
+            background-color: var(--secondary-color);
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background-color: var(--highlight-color);
+        }
+        
+        .summary {
+            background-color: var(--secondary-color);
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+        }
+        
+        .summary-label {
+            font-weight: bold;
+        }
+        
+        .flex-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .flex-row > div {
+            flex: 1;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+        
+        .modal-content {
+            background-color: var(--card-bg);
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 5px;
+            width: 80%;
+            max-width: 500px;
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: var(--text-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Setup Modal -->
+    <div id="setupModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeSetupModal()">&times;</span>
+            <h2>Setup Your Tracker</h2>
+            <p>Please enter your partner's name:</p>
+            <input type="text" id="partnerName" placeholder="e.g. Buddhiram">
+            <button onclick="savePartnerName()">Save</button>
+        </div>
+    </div>
+
+    <h1>Construction Work Tracker</h1>
+    
+    <!-- Work Entry Section -->
+    <div class="section">
+        <h2>Daily Work Entries</h2>
+        
+        <div class="flex-row">
+            <div>
+                <label for="workDate">Date:</label>
+                <input type="date" id="workDate">
+            </div>
+            <div>
+                <label for="blockType">Block Type:</label>
+                <select id="blockType">
+                    <option value="solid">Solid Block (₹450/bag)</option>
+                    <option value="fourinch">4" Block (₹400/bag)</option>
+                </select>
+            </div>
+        </div>
+        
+        <table id="workTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Block Type</th>
+                    <th>Bags Used</th>
+                    <th>Your Earnings (₹)</th>
+                    <th id="partnerEarningsHeader">Partner's Earnings (₹)</th>
+                    <th>Total (₹)</th>
+                </tr>
+            </thead>
+            <tbody id="workEntries">
+                <!-- Rows will be added here -->
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="2"><strong>Add New:</strong></td>
+                    <td><input type="number" id="newBags" min="0" placeholder="Bags used"></td>
+                    <td colspan="3" class="action-buttons">
+                        <button onclick="addWorkEntry()">Add Entry</button>
+                        <button onclick="clearWorkForm()">Clear</button>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        
+        <div class="summary">
+            <h3>Work Summary</h3>
+            <div class="summary-row">
+                <span class="summary-label">Total Bags Used:</span>
+                <span id="totalBags">0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">Your Total Earnings:</span>
+                <span id="totalYourEarnings">₹0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label" id="partnerEarningsLabel">Partner's Total Earnings:</span>
+                <span id="totalPartnerEarnings">₹0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">Combined Total:</span>
+                <span id="totalCombinedEarnings">₹0</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Advance Entry Section -->
+    <div class="section">
+        <h2>Advance Payments</h2>
+        
+        <div class="flex-row">
+            <div>
+                <label for="advanceDate">Date:</label>
+                <input type="date" id="advanceDate">
+            </div>
+            <div>
+                <label for="advanceType">Type:</label>
+                <select id="advanceType">
+                    <option value="you">Your Advance</option>
+                    <option value="partner" id="partnerAdvanceOption">Partner's Advance</option>
+                    <option value="both">Both Together</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="flex-row">
+            <div>
+                <label for="advanceAmount">Amount (₹):</label>
+                <input type="number" id="advanceAmount" min="0" placeholder="Amount taken">
+            </div>
+            <div>
+                <label for="advanceReason">Reason (optional):</label>
+                <input type="text" id="advanceReason" placeholder="Why was this advance taken?">
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button onclick="addAdvanceEntry()">Add Advance</button>
+            <button onclick="clearAdvanceForm()">Clear</button>
+        </div>
+        
+        <table id="advanceTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Amount (₹)</th>
+                    <th>Reason</th>
+                </tr>
+            </thead>
+            <tbody id="advanceEntries">
+                <!-- Rows will be added here -->
+            </tbody>
+        </table>
+        
+        <div class="summary">
+            <h3>Advance Summary</h3>
+            <div class="summary-row">
+                <span class="summary-label">Your Advances:</span>
+                <span id="totalYourAdvances">₹0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label" id="partnerAdvancesLabel">Partner's Advances:</span>
+                <span id="totalPartnerAdvances">₹0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">Joint Advances:</span>
+                <span id="totalJointAdvances">₹0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">Total Advances:</span>
+                <span id="totalAllAdvances">₹0</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Balance Summary Section -->
+    <div class="section">
+        <h2>Balance Summary</h2>
+        <div class="summary">
+            <div class="summary-row">
+                <span class="summary-label">Your Net Balance:</span>
+                <span id="yourNetBalance">₹0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label" id="partnerBalanceLabel">Partner's Net Balance:</span>
+                <span id="partnerNetBalance">₹0</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constants
+        const RATES = {
+            solid: 450,   // ₹450 per bag for solid blocks
+            fourinch: 400 // ₹400 per bag for 4" blocks
+        };
+        
+        let workEntries = [];
+        let advanceEntries = [];
+        let partnerName = "Partner"; // Default name
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().slice(0, 10);
+            document.getElementById('workDate').value = today;
+            document.getElementById('advanceDate').value = today;
+            
+            // Load saved data
+            loadData();
+            
+            // Check if partner name is set
+            const savedPartnerName = localStorage.getItem('partnerName');
+            if (!savedPartnerName) {
+                document.getElementById('setupModal').style.display = 'block';
+            } else {
+                partnerName = savedPartnerName;
+                updatePartnerNames();
+            }
+            
+            updateWorkSummary();
+            updateAdvanceSummary();
+            updateBalanceSummary();
+        });
+        
+        function updatePartnerNames() {
+            // Update all references to partner name
+            document.getElementById('partnerEarningsHeader').textContent = `${partnerName}'s Earnings (₹)`;
+            document.getElementById('partnerEarningsLabel').textContent = `${partnerName}'s Total Earnings:`;
+            document.getElementById('partnerAdvancesLabel').textContent = `${partnerName}'s Advances:`;
+            document.getElementById('partnerBalanceLabel').textContent = `${partnerName}'s Net Balance:`;
+            document.getElementById('partnerAdvanceOption').textContent = `${partnerName}'s Advance`;
+        }
+        
+        // Work Entry Functions
+        function addWorkEntry() {
+            const date = document.getElementById('workDate').value;
+            const blockType = document.getElementById('blockType').value;
+            const bagsUsed = parseInt(document.getElementById('newBags').value) || 0;
+            
+            if (!date) {
+                alert("Please select a date");
+                return;
+            }
+            
+            if (bagsUsed <= 0) {
+                alert("Please enter number of bags used");
+                return;
+            }
+            
+            const rate = RATES[blockType];
+            const totalEarnings = bagsUsed * rate;
+            const yourEarnings = Math.floor(totalEarnings / 2);
+            const partnerEarnings = totalEarnings - yourEarnings;
+            
+            const entry = {
+                id: Date.now(),
+                date,
+                blockType,
+                bagsUsed,
+                yourEarnings,
+                partnerEarnings,
+                totalEarnings
+            };
+            
+            workEntries.push(entry);
+            saveData();
+            updateWorkEntries();
+            updateWorkSummary();
+            updateBalanceSummary();
+            clearWorkForm();
+        }
+        
+        function updateWorkEntries() {
+            const tbody = document.getElementById('workEntries');
+            tbody.innerHTML = '';
+            
+            workEntries.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            workEntries.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${entry.date}</td>
+                    <td>${entry.blockType === 'solid' ? 'Solid Block' : '4" Block'}</td>
+                    <td>${entry.bagsUsed}</td>
+                    <td>₹${entry.yourEarnings}</td>
+                    <td>₹${entry.partnerEarnings}</td>
+                    <td>₹${entry.totalEarnings}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function updateWorkSummary() {
+            const totalBags = workEntries.reduce((sum, entry) => sum + entry.bagsUsed, 0);
+            const totalYourEarnings = workEntries.reduce((sum, entry) => sum + entry.yourEarnings, 0);
+            const totalPartnerEarnings = workEntries.reduce((sum, entry) => sum + entry.partnerEarnings, 0);
+            const totalCombined = workEntries.reduce((sum, entry) => sum + entry.totalEarnings, 0);
+            
+            document.getElementById('totalBags').textContent = totalBags;
+            document.getElementById('totalYourEarnings').textContent = `₹${totalYourEarnings}`;
+            document.getElementById('totalPartnerEarnings').textContent = `₹${totalPartnerEarnings}`;
+            document.getElementById('totalCombinedEarnings').textContent = `₹${totalCombined}`;
+        }
+        
+        function clearWorkForm() {
+            document.getElementById('newBags').value = '';
+        }
+        
+        // Advance Entry Functions
+        function addAdvanceEntry() {
+            const date = document.getElementById('advanceDate').value;
+            const type = document.getElementById('advanceType').value;
+            const amount = parseInt(document.getElementById('advanceAmount').value) || 0;
+            const reason = document.getElementById('advanceReason').value;
+            
+            if (!date) {
+                alert("Please select a date");
+                return;
+            }
+            
+            if (amount <= 0) {
+                alert("Please enter advance amount");
+                return;
+            }
+            
+            const entry = {
+                id: Date.now(),
+                date,
+                type,
+                amount,
+                reason
+            };
+            
+            advanceEntries.push(entry);
+            saveData();
+            updateAdvanceEntries();
+            updateAdvanceSummary();
+            updateBalanceSummary();
+            clearAdvanceForm();
+        }
+        
+        function updateAdvanceEntries() {
+            const tbody = document.getElementById('advanceEntries');
+            tbody.innerHTML = '';
+            
+            advanceEntries.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            advanceEntries.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${entry.date}</td>
+                    <td>${getAdvanceTypeName(entry.type)}</td>
+                    <td>₹${entry.amount}</td>
+                    <td>${entry.reason || '-'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function getAdvanceTypeName(type) {
+            switch(type) {
+                case 'you': return 'Your Advance';
+                case 'partner': return `${partnerName}'s Advance`;
+                case 'both': return 'Joint Advance';
+                default: return type;
+            }
+        }
+        
+        function updateAdvanceSummary() {
+            const yourAdvances = advanceEntries
+                .filter(entry => entry.type === 'you')
+                .reduce((sum, entry) => sum + entry.amount, 0);
+                
+            const partnerAdvances = advanceEntries
+                .filter(entry => entry.type === 'partner')
+                .reduce((sum, entry) => sum + entry.amount, 0);
+                
+            const jointAdvances = advanceEntries
+                .filter(entry => entry.type === 'both')
+                .reduce((sum, entry) => sum + entry.amount, 0);
+                
+            const totalAdvances = yourAdvances + partnerAdvances + jointAdvances;
+            
+            document.getElementById('totalYourAdvances').textContent = `₹${yourAdvances}`;
+            document.getElementById('totalPartnerAdvances').textContent = `₹${partnerAdvances}`;
+            document.getElementById('totalJointAdvances').textContent = `₹${jointAdvances}`;
+            document.getElementById('totalAllAdvances').textContent = `₹${totalAdvances}`;
+        }
+        
+        function clearAdvanceForm() {
+            document.getElementById('advanceAmount').value = '';
+            document.getElementById('advanceReason').value = '';
+        }
+        
+        // Balance Summary
+        function updateBalanceSummary() {
+            const totalYourEarnings = workEntries.reduce((sum, entry) => sum + entry.yourEarnings, 0);
+            const totalPartnerEarnings = workEntries.reduce((sum, entry) => sum + entry.partnerEarnings, 0);
+            
+            const yourAdvances = advanceEntries
+                .filter(entry => entry.type === 'you')
+                .reduce((sum, entry) => sum + entry.amount, 0);
+                
+            const partnerAdvances = advanceEntries
+                .filter(entry => entry.type === 'partner')
+                .reduce((sum, entry) => sum + entry.amount, 0);
+                
+            const jointAdvances = advanceEntries
+                .filter(entry => entry.type === 'both')
+                .reduce((sum, entry) => sum + entry.amount, 0);
+                
+            const yourNetBalance = totalYourEarnings - yourAdvances - (jointAdvances / 2);
+            const partnerNetBalance = totalPartnerEarnings - partnerAdvances - (jointAdvances / 2);
+            
+            document.getElementById('yourNetBalance').textContent = `₹${yourNetBalance.toFixed(2)}`;
+            document.getElementById('partnerNetBalance').textContent = `₹${partnerNetBalance.toFixed(2)}`;
+        }
+        
+        // Setup Modal Functions
+        function closeSetupModal() {
+            document.getElementById('setupModal').style.display = 'none';
+        }
+        
+        function savePartnerName() {
+            const name = document.getElementById('partnerName').value.trim();
+            if (name) {
+                partnerName = name;
+                localStorage.setItem('partnerName', partnerName);
+                updatePartnerNames();
+                closeSetupModal();
+            } else {
+                alert("Please enter your partner's name");
+            }
+        }
+        
+        // Data Management
+        function saveData() {
+            localStorage.setItem('workEntries', JSON.stringify(workEntries));
+            localStorage.setItem('advanceEntries', JSON.stringify(advanceEntries));
+        }
+        
+        function loadData() {
+            const savedWorkEntries = localStorage.getItem('workEntries');
+            const savedAdvanceEntries = localStorage.getItem('advanceEntries');
+            
+            if (savedWorkEntries) workEntries = JSON.parse(savedWorkEntries);
+            if (savedAdvanceEntries) advanceEntries = JSON.parse(savedAdvanceEntries);
+            
+            updateWorkEntries();
+            updateAdvanceEntries();
+        }
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Construction Work Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --border-color: #333;
+            --primary-color: #4CAF50;
+            --secondary-color: #2d2d2d;
+            --highlight-color: #388E3C;
+            --input-bg: #2d2d2d;
+            --danger-color: #f44336;
+        }
+        
+        /* ... (keep all existing styles) ... */
+
+        .reset-btn {
+            background-color: var(--danger-color);
+            margin-top: 20px;
+        }
+        .reset-btn:hover {
+            background-color: #d32f2f;
+        }
+        .reset-confirm {
+            display: none;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- ... (keep all existing HTML until Balance Summary section) ... -->
+
+    <!-- Balance Summary Section -->
+    <div class="section">
+        <h2>Balance Summary</h2>
+        <div class="summary">
+            <div class="summary-row">
+                <span class="summary-label">Your Net Balance:</span>
+                <span id="yourNetBalance">₹0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label" id="partnerBalanceLabel">Partner's Net Balance:</span>
+                <span id="partnerNetBalance">₹0</span>
+            </div>
+        </div>
+        
+        <!-- Reset Button -->
+        <button class="reset-btn" onclick="showResetConfirmation()">Reset All Data</button>
+        <div id="resetConfirm" class="reset-confirm">
+            <p>Are you sure? This will delete ALL records.</p>
+            <button onclick="resetAllData()">Confirm Reset</button>
+            <button onclick="hideResetConfirmation()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // ... (keep all existing JavaScript until the end) ...
+
+        // Reset Functions
+        function showResetConfirmation() {
+            document.getElementById('resetConfirm').style.display = 'block';
+        }
+
+        function hideResetConfirmation() {
+            document.getElementById('resetConfirm').style.display = 'none';
+        }
+
+        function resetAllData() {
+            if (confirm("This will PERMANENTLY delete all work and advance records. Continue?")) {
+                // Clear arrays
+                workEntries = [];
+                advanceEntries = [];
+                
+                // Reset localStorage
+                localStorage.removeItem('workEntries');
+                localStorage.removeItem('advanceEntries');
+                
+                // Reset partner name (optional)
+                // localStorage.removeItem('partnerName');
+                
+                // Update UI
+                updateWorkEntries();
+                updateAdvanceEntries();
+                updateWorkSummary();
+                updateAdvanceSummary();
+                updateBalanceSummary();
+                
+                // Hide confirmation
+                hideResetConfirmation();
+                
+                alert("All data has been reset!");
+            }
+        }
+
+        // ... (rest of your existing JavaScript) ...
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Construction Work Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --border-color: #333;
+            --primary-color: #4CAF50;
+            --secondary-color: #2d2d2d;
+            --highlight-color: #388E3C;
+            --input-bg: #2d2d2d;
+            --danger-color: #f44336;
+            --info-color: #2196F3;
+        }
+        
+        /* ... (keep all existing styles) ... */
+
+        .reset-btn {
+            background-color: var(--danger-color);
+            margin-top: 20px;
+        }
+        .reset-btn:hover {
+            background-color: #d32f2f;
+        }
+        .backup-btn {
+            background-color: var(--info-color);
+            margin-top: 10px;
+        }
+        .backup-btn:hover {
+            background-color: #0b7dda;
+        }
+        .reset-confirm, .backup-section {
+            display: none;
+            margin-top: 10px;
+            padding: 15px;
+            background-color: var(--secondary-color);
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- ... (keep all existing HTML until Balance Summary section) ... -->
+
+    <!-- Balance Summary Section -->
+    <div class="section">
+        <h2>Balance Summary</h2>
+        <div class="summary">
+            <!-- ... (keep existing summary rows) ... -->
+        </div>
+        
+        <!-- Backup/Restore Section -->
+        <button class="backup-btn" onclick="toggleBackupSection()">Backup/Restore</button>
+        <div id="backupSection" class="backup-section">
+            <h3>Google Drive Backup</h3>
+            <button onclick="backupToGoogleDrive()">Backup to Google Drive</button>
+            <button onclick="restoreFromGoogleDrive()">Restore from Google Drive</button>
+            
+            <h3>Local Backup</h3>
+            <button onclick="exportData()">Export Data (JSON)</button>
+            <input type="file" id="importFile" accept=".json" style="display: none;">
+            <button onclick="document.getElementById('importFile').click()">Import Data</button>
+        </div>
+        
+        <!-- Reset Button -->
+        <button class="reset-btn" onclick="showResetConfirmation()">Reset All Data</button>
+        <div id="resetConfirm" class="reset-confirm">
+            <p>Are you sure? This will delete ALL records.</p>
+            <button onclick="resetAllData()">Confirm Reset</button>
+            <button onclick="hideResetConfirmation()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // ... (keep all existing JavaScript until the end) ...
+
+        // Backup/Restore Functions
+        function toggleBackupSection() {
+            const section = document.getElementById('backupSection');
+            section.style.display = section.style.display === 'none' ? 'block' : 'none';
+            hideResetConfirmation();
+        }
+
+        function backupToGoogleDrive() {
+            // In a real implementation, you would use Google Drive API
+            // This is a simulation for demonstration
+            const data = {
+                workEntries,
+                advanceEntries,
+                partnerName: localStorage.getItem('partnerName')
+            };
+            
+            const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `construction-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            
+            alert("Backup created! Save this file to your Google Drive manually.");
+        }
+
+        function restoreFromGoogleDrive() {
+            // In a real implementation, you would use Google Drive API
+            alert("For this demo version, please use the 'Import Data' button below to upload your backup file.");
+        }
+
+        function exportData() {
+            const data = {
+                workEntries,
+                advanceEntries,
+                partnerName: localStorage.getItem('partnerName')
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `construction-tracker-export-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+        }
+
+        document.getElementById('importFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (confirm("This will overwrite your current data. Continue?")) {
+                        if (data.workEntries) workEntries = data.workEntries;
+                        if (data.advanceEntries) advanceEntries = data.advanceEntries;
+                        if (data.partnerName) {
+                            localStorage.setItem('partnerName', data.partnerName);
+                            partnerName = data.partnerName;
+                            updatePartnerNames();
+                        }
+                        
+                        saveData();
+                        updateWorkEntries();
+                        updateAdvanceEntries();
+                        updateWorkSummary();
+                        updateAdvanceSummary();
+                        updateBalanceSummary();
+                        
+                        alert("Data restored successfully!");
+                    }
+                } catch (error) {
+                    alert("Error reading file: " + error.message);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Reset Functions (from previous implementation)
+        function showResetConfirmation() {
+            document.getElementById('resetConfirm').style.display = 'block';
+            document.getElementById('backupSection').style.display = 'none';
+        }
+
+        function hideResetConfirmation() {
+            document.getElementById('resetConfirm').style.display = 'none';
+        }
+
+        function resetAllData() {
+            if (confirm("This will PERMANENTLY delete all work and advance records. Continue?")) {
+                workEntries = [];
+                advanceEntries = [];
+                localStorage.removeItem('workEntries');
+                localStorage.removeItem('advanceEntries');
+                
+                updateWorkEntries();
+                updateAdvanceEntries();
+                updateWorkSummary();
+                updateAdvanceSummary();
+                updateBalanceSummary();
+                hideResetConfirmation();
+                alert("All data has been reset!");
+            }
+        }
+    </script>
+</body>
+</html>
